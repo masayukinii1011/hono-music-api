@@ -1,4 +1,9 @@
 import {
+  assertArtistAccount,
+  assertAuthenticated,
+  assertCanEditArtistIds,
+} from '../auth/policies.js'
+import {
   assertArtistsExist,
   assertTrackDeletable,
   createTrack,
@@ -13,11 +18,19 @@ import type { TrackService } from './types.js'
 
 export function createTrackService(db: Db, repos: Repositories): TrackService {
   return {
-    getById: (id) => repos.tracks.findById(db, id),
+    getById: async (session, id) => {
+      assertAuthenticated(session)
+      return repos.tracks.findById(db, id)
+    },
 
-    list: () => repos.tracks.list(db),
+    list: async (session) => {
+      assertAuthenticated(session)
+      return repos.tracks.list(db)
+    },
 
-    create: async (input) => {
+    create: async (session, input) => {
+      assertArtistAccount(session)
+      assertCanEditArtistIds(session, input.artistIds)
       const track = createTrack(input)
       await db.transaction(async (tx) => {
         const artists = await repos.artists.findByIds(tx, input.artistIds)
@@ -27,9 +40,12 @@ export function createTrackService(db: Db, repos: Repositories): TrackService {
       return track
     },
 
-    update: async (id, input) => {
+    update: async (session, id, input) => {
+      assertArtistAccount(session)
       const current = requireFound(await repos.tracks.findById(db, id), 'Track')
+      assertCanEditArtistIds(session, current.artistIds)
       const artistIds = input.artistIds ?? current.artistIds
+      assertCanEditArtistIds(session, artistIds)
       const track = updateTrack(current, {
         title: input.title,
         durationMs: input.durationMs,
@@ -43,8 +59,10 @@ export function createTrackService(db: Db, repos: Repositories): TrackService {
       return track
     },
 
-    delete: async (id) => {
-      requireFound(await repos.tracks.findById(db, id), 'Track')
+    delete: async (session, id) => {
+      assertArtistAccount(session)
+      const current = requireFound(await repos.tracks.findById(db, id), 'Track')
+      assertCanEditArtistIds(session, current.artistIds)
       const albumCount = await repos.tracks.countAlbums(db, id)
       const playlistCount = await repos.tracks.countPlaylists(db, id)
       assertTrackDeletable({ albumCount, playlistCount })

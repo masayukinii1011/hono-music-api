@@ -1,4 +1,9 @@
 import {
+  assertAuthenticated,
+  assertOwnsPlaylist,
+  assertUserAccount,
+} from '../auth/policies.js'
+import {
   addPlaylistTrack,
   assertTracksExist,
   assertUserExists,
@@ -16,21 +21,39 @@ import type { PlaylistService } from './types.js'
 
 export function createPlaylistService(db: Db, repos: Repositories): PlaylistService {
   return {
-    getById: (id) => repos.playlists.findById(db, id),
+    getById: async (session, id) => {
+      assertAuthenticated(session)
+      return repos.playlists.findById(db, id)
+    },
 
-    list: () => repos.playlists.list(db),
+    list: async (session) => {
+      assertAuthenticated(session)
+      return repos.playlists.list(db)
+    },
 
-    create: async (input) => {
-      const playlist = createPlaylist(input)
+    create: async (session, input) => {
+      assertUserAccount(session)
+      const playlist = createPlaylist({
+        name: input.name,
+        ownerUserId: session.userId,
+        trackIds: input.trackIds,
+      })
       await db.transaction(async (tx) => {
-        await assertPlaylistReferences(tx, repos, playlist.ownerUserId, playlist.tracks.map((t) => t.trackId))
+        await assertPlaylistReferences(
+          tx,
+          repos,
+          playlist.ownerUserId,
+          playlist.tracks.map((t) => t.trackId),
+        )
         await repos.playlists.save(tx, playlist)
       })
       return playlist
     },
 
-    update: async (id, input) => {
+    update: async (session, id, input) => {
+      assertUserAccount(session)
       const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       const playlist = renamePlaylist(current, input.name)
       await db.transaction(async (tx) => {
         await repos.playlists.save(tx, playlist)
@@ -38,15 +61,19 @@ export function createPlaylistService(db: Db, repos: Repositories): PlaylistServ
       return playlist
     },
 
-    delete: async (id) => {
-      requireFound(await repos.playlists.findById(db, id), 'Playlist')
+    delete: async (session, id) => {
+      assertUserAccount(session)
+      const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       await db.transaction(async (tx) => {
         await repos.playlists.delete(tx, id)
       })
     },
 
-    addTrack: async (id, trackId) => {
+    addTrack: async (session, id, trackId) => {
+      assertUserAccount(session)
       const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       requireFound(await repos.tracks.findById(db, trackId), 'Track')
       const playlist = addPlaylistTrack(current, trackId)
       await db.transaction(async (tx) => {
@@ -55,8 +82,10 @@ export function createPlaylistService(db: Db, repos: Repositories): PlaylistServ
       return playlist
     },
 
-    removeTrack: async (id, trackId) => {
+    removeTrack: async (session, id, trackId) => {
+      assertUserAccount(session)
       const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       const playlist = removePlaylistTrack(current, trackId)
       await db.transaction(async (tx) => {
         await repos.playlists.save(tx, playlist)
@@ -64,8 +93,10 @@ export function createPlaylistService(db: Db, repos: Repositories): PlaylistServ
       return playlist
     },
 
-    moveTrack: async (id, trackId, position) => {
+    moveTrack: async (session, id, trackId, position) => {
+      assertUserAccount(session)
       const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       const playlist = movePlaylistTrack(current, trackId, position)
       await db.transaction(async (tx) => {
         await repos.playlists.save(tx, playlist)
@@ -73,8 +104,10 @@ export function createPlaylistService(db: Db, repos: Repositories): PlaylistServ
       return playlist
     },
 
-    replaceTracks: async (id, trackIds) => {
+    replaceTracks: async (session, id, trackIds) => {
+      assertUserAccount(session)
       const current = requireFound(await repos.playlists.findById(db, id), 'Playlist')
+      assertOwnsPlaylist(session, current.ownerUserId)
       const playlist = replacePlaylistTracks(current, trackIds)
       await db.transaction(async (tx) => {
         await assertPlaylistReferences(tx, repos, playlist.ownerUserId, trackIds)
