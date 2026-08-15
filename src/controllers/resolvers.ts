@@ -38,8 +38,6 @@ function toGraphQLAuthPayload(payload: AuthPayload) {
 
 export const resolvers = {
   Query: {
-    health: () => 'ok',
-
     me: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => toGraphQLUser(await ctx.services.users.getMe(ctx.session))),
 

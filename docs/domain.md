@@ -74,6 +74,6 @@ Track は `albumId` を持たない。どの Album に入るかは Album 集約�
 ## v1 でやらないこと
 
 - UserAccount ↔ ArtistAccount のリンク、switch API
-- 未ログイン公開 R（`health` 以外は JWT 必須）
+- 未ログイン公開 R なし（Auth Mutation 4 本を除き JWT 必須）
 - Artist 役割、ISRC、ジャンル、音源ファイル、フォロー、いいね
 - ソフトデリート、ドメインイベント

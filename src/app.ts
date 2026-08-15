@@ -122,10 +122,6 @@ export function createApp(env: NodeJS.ProcessEnv = process.env): App {
     )
   }
 
-  hono.get('/', (c) => {
-    return c.json({ name: 'hono-music-api', status: 'ok' })
-  })
-
   hono.get('/health/ready', async (c) => {
     try {
       await db.execute(sql`SELECT 1`)

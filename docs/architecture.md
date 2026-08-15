@@ -5,12 +5,12 @@ Hono 上の GraphQL Yoga を入口にし、Resolver / Service / Repository の�
 ## スタック
 
 - GraphQL Yoga + SDL（schema-first）。契約の正本は [src/graphql/schema.graphql](../src/graphql/schema.graphql)
-- JWT 認証（`Authorization: Bearer`）。`Query.health` と Auth Mutation 4 本以外はログイン必須
+- JWT 認証（`Authorization: Bearer`）。Auth Mutation 4 本以外はログイン必須
 - 永続化は Drizzle ORM（postgres.js）
 
 エンドポイント:
 
-- `GET /` — ヘルスチェック JSON
+- `GET /health/ready` — DB 到達性チェック
 - `GET|POST /graphql` — GraphQL（GraphiQL）
 
 ## 層と依存方向
@@ -68,7 +68,7 @@ sequenceDiagram
 ## GraphQL 契約
 
 - Auth: `registerUserAccount`, `loginUserAccount`, `registerArtistAccount`, `loginArtistAccount`
-- Query: `health`, `me`, `meArtist`, 各リソースの get / list
+- Query: `me`, `meArtist`, 各リソースの get / list
 - Mutation: 権限表（[auth.md](auth.md)）に従う。`createPlaylist` は JWT の userId を所有者にする
 
 ## エラー

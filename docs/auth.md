@@ -16,7 +16,6 @@ Account ドメインで認証し、Service 層で認可する。JWT は `Authori
 ## v1 の認証要件
 
 - Query / Mutation はすべてログイン必須
-- 例外: `Query.health` のみ
 - 認証不要: `registerUserAccount`, `loginUserAccount`, `registerArtistAccount`, `loginArtistAccount`
 
 ## 権限表

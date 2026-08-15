@@ -58,7 +58,6 @@ type AuthPayload {
 }
 
 type Query {
-  health: String!
   me: User!
   meArtist: Artist!
   user(id: ID!): User
