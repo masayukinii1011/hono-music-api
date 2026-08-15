@@ -1,0 +1,95 @@
+type User {
+  id: ID!
+  displayName: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Artist {
+  id: ID!
+  name: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Track {
+  id: ID!
+  title: String!
+  durationMs: Int!
+  artists: [Artist!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type AlbumTrack {
+  position: Int!
+  track: Track!
+}
+
+type Album {
+  id: ID!
+  title: String!
+  releasedOn: String
+  artists: [Artist!]!
+  tracks: [AlbumTrack!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type PlaylistTrack {
+  position: Int!
+  track: Track!
+}
+
+type Playlist {
+  id: ID!
+  name: String!
+  owner: User!
+  tracks: [PlaylistTrack!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Query {
+  health: String!
+  user(id: ID!): User
+  users: [User!]!
+  artist(id: ID!): Artist
+  artists: [Artist!]!
+  track(id: ID!): Track
+  tracks: [Track!]!
+  album(id: ID!): Album
+  albums: [Album!]!
+  playlist(id: ID!): Playlist
+  playlists: [Playlist!]!
+}
+
+type Mutation {
+  createUser(displayName: String!): User!
+  updateUser(id: ID!, displayName: String!): User!
+  deleteUser(id: ID!): Boolean!
+
+  createArtist(name: String!): Artist!
+  updateArtist(id: ID!, name: String!): Artist!
+  deleteArtist(id: ID!): Boolean!
+
+  createTrack(title: String!, durationMs: Int!, artistIds: [ID!]!): Track!
+  updateTrack(id: ID!, title: String, durationMs: Int, artistIds: [ID!]): Track!
+  deleteTrack(id: ID!): Boolean!
+
+  createAlbum(title: String!, releasedOn: String, artistIds: [ID!]!, trackIds: [ID!]): Album!
+  updateAlbum(id: ID!, title: String, releasedOn: String, artistIds: [ID!]): Album!
+  deleteAlbum(id: ID!): Boolean!
+  addAlbumTrack(albumId: ID!, trackId: ID!): Album!
+  removeAlbumTrack(albumId: ID!, trackId: ID!): Album!
+  moveAlbumTrack(albumId: ID!, trackId: ID!, position: Int!): Album!
+  replaceAlbumTracks(albumId: ID!, trackIds: [ID!]!): Album!
+
+  createPlaylist(name: String!, ownerUserId: ID!, trackIds: [ID!]): Playlist!
+  updatePlaylist(id: ID!, name: String!): Playlist!
+  deletePlaylist(id: ID!): Boolean!
+  addPlaylistTrack(playlistId: ID!, trackId: ID!): Playlist!
+  removePlaylistTrack(playlistId: ID!, trackId: ID!): Playlist!
+  movePlaylistTrack(playlistId: ID!, trackId: ID!, position: Int!): Playlist!
+  replacePlaylistTracks(playlistId: ID!, trackIds: [ID!]!): Playlist!
+}
