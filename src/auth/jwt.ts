@@ -91,6 +91,16 @@ export function requireJwtSecret(env: NodeJS.ProcessEnv): string {
   if (!secret) {
     throw new Error('JWT_SECRET is required')
   }
+
+  if (env.NODE_ENV === 'production') {
+    if (secret === 'change-me-in-production') {
+      throw new Error('JWT_SECRET must be changed in production')
+    }
+    if (secret.length < 32) {
+      throw new Error('JWT_SECRET must be at least 32 characters in production')
+    }
+  }
+
   return secret
 }
 
