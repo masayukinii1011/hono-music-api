@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { createApp, type App } from '../../src/app.js'
 import { createTestFixtures, expectAppError, type TestFixtures } from '../helpers/setup.js'
 
-describe('service authorization', () => {
+describe('authorization', () => {
   let fixtures: TestFixtures
 
   before(async () => {
@@ -14,41 +15,20 @@ describe('service authorization', () => {
   })
 
   it('rejects unauthenticated list queries', async () => {
-    await assert.rejects(
-      () => fixtures.services.users.list(null),
-      (error: unknown) => {
+    const cases: Array<[string, () => Promise<unknown>]> = [
+      ['users', () => fixtures.services.users.list(null)],
+      ['artists', () => fixtures.services.artists.list(null)],
+      ['tracks', () => fixtures.services.tracks.list(null)],
+      ['albums', () => fixtures.services.albums.list(null)],
+      ['playlists', () => fixtures.services.playlists.list(null)],
+    ]
+
+    for (const [, run] of cases) {
+      await assert.rejects(run, (error: unknown) => {
         expectAppError(error, 'UNAUTHENTICATED')
         return true
-      },
-    )
-    await assert.rejects(
-      () => fixtures.services.artists.list(null),
-      (error: unknown) => {
-        expectAppError(error, 'UNAUTHENTICATED')
-        return true
-      },
-    )
-    await assert.rejects(
-      () => fixtures.services.tracks.list(null),
-      (error: unknown) => {
-        expectAppError(error, 'UNAUTHENTICATED')
-        return true
-      },
-    )
-    await assert.rejects(
-      () => fixtures.services.albums.list(null),
-      (error: unknown) => {
-        expectAppError(error, 'UNAUTHENTICATED')
-        return true
-      },
-    )
-    await assert.rejects(
-      () => fixtures.services.playlists.list(null),
-      (error: unknown) => {
-        expectAppError(error, 'UNAUTHENTICATED')
-        return true
-      },
-    )
+      })
+    }
   })
 
   it('rejects user B updating user A profile', async () => {
@@ -141,5 +121,50 @@ describe('service authorization', () => {
         return true
       },
     )
+  })
+
+  describe('graphql path', () => {
+    let app: App
+
+    before(() => {
+      app = createApp(fixtures.env)
+    })
+
+    after(async () => {
+      await app.close()
+    })
+
+    it('returns FORBIDDEN when user B updates user A via GraphQL', async () => {
+      const response = await app.hono.request('/graphql', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${fixtures.userB.token}`,
+        },
+        body: JSON.stringify({
+          query: `
+            mutation UpdateUser($id: ID!, $displayName: String!) {
+              updateUser(id: $id, displayName: $displayName) {
+                id
+                displayName
+              }
+            }
+          `,
+          variables: {
+            id: fixtures.userA.user.id,
+            displayName: 'Hacked',
+          },
+        }),
+      })
+
+      assert.equal(response.status, 200)
+
+      const body = (await response.json()) as {
+        errors?: Array<{ extensions?: { code?: string } }>
+      }
+
+      assert.ok(body.errors?.length)
+      assert.equal(body.errors?.[0]?.extensions?.code, 'FORBIDDEN')
+    })
   })
 })
