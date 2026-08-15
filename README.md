@@ -9,10 +9,6 @@ Hono + Node.js + GraphQL Yoga の音楽カタログ API です。Artist / Album 
 | **聞き手**（UserAccount） | 曲庫の閲覧、自分のプレイリスト CRUD |
 | **アーティスト**（ArtistAccount） | 曲庫の閲覧、自分が関与する Artist / Album / Track の CRUD |
 
-- 登録・ログインは GraphQL Mutation（JWT 発行）
-- Auth Mutation 4 本以外はすべて JWT 必須（`Authorization: Bearer`）
-- 権限の詳細は [docs/auth.md](docs/auth.md)
-
 ## 主要な概念
 
 | 概念 | 説明 |
@@ -24,11 +20,7 @@ Hono + Node.js + GraphQL Yoga の音楽カタログ API です。Artist / Album 
 | **Album** | 順序付き Track 一覧。複数 Artist に紐づく（コンピレーション可） |
 | **Playlist** | User が所有する順序付き Track 一覧 |
 
-Track は Album の子ではなく、Album / Playlist はそれぞれ Track を参照する独立した集約です。ドメイン詳細は [docs/domain.md](docs/domain.md)。
-
 ## ドメイン図
-
-集約と参照関係。詳細は [docs/domain.md](docs/domain.md)。
 
 ```mermaid
 flowchart LR
@@ -42,8 +34,6 @@ flowchart LR
 ```
 
 ## アーキテクチャ構造図
-
-Hono 上の GraphQL Yoga を入口に、Resolver / Service / Repository の三層で処理する。詳細は [docs/architecture.md](docs/architecture.md)。
 
 ```mermaid
 flowchart TB
@@ -70,8 +60,6 @@ flowchart TB
 ```
 
 ## DB モデル図
-
-Drizzle スキーマの ER 図。列・FK・インデックスは [docs/database.md](docs/database.md)。コード正本は [src/db/schema.ts](src/db/schema.ts)。
 
 ```mermaid
 erDiagram
@@ -132,10 +120,6 @@ docker compose up -d db
 npm run db:migrate
 npm run dev
 ```
-
-http://localhost:3000/graphql（GraphiQL）。`.env` の `JWT_SECRET` を設定してください。
-
-Docker Compose（app + db）や本番運用は [docs/runbook.md](docs/runbook.md) を参照。
 
 ## スクリプト
 
