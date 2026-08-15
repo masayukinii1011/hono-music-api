@@ -1,10 +1,7 @@
 import type { Services } from '../services/types.js'
-
-export type Loaders = {
-  // リクエストスコープの DataLoader は次の実装で追加する
-}
+import type { Loaders } from './loaders.js'
 
 export type GraphQLContext = {
-  services: Services | null
-  loaders: Loaders | null
+  services: Services
+  loaders: Loaders
 }
