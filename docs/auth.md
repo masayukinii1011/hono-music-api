@@ -60,9 +60,4 @@ Account ドメインで認証し、Service 層で認可する。JWT は `Authori
 | `INVALID_EMAIL` | email 形式不正（Domain） |
 | `WEAK_PASSWORD` | password 最小長未満（Domain） |
 
-## 環境変数
-
-| 変数 | 内容 |
-| --- | --- |
-| `JWT_SECRET` | 署名鍵（必須） |
-| `JWT_EXPIRES_IN` | 有効期限（省略時 `7d`） |
+JWT 関連の環境変数（`JWT_SECRET`, `JWT_EXPIRES_IN`）は [runbook.md](runbook.md) を参照。

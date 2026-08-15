@@ -4,71 +4,7 @@
 
 ## テーブルと集約の対応
 
-ルートは 5 テーブル。関連はジャンクションに切り出し、`tracks` に `album_id` は置かない。
-
-```mermaid
-erDiagram
-  users ||--o| user_accounts : has
-  artists ||--o| artist_accounts : has
-  users ||--o{ playlists : owns
-  artists ||--o{ album_artists : ""
-  artists ||--o{ track_artists : ""
-  albums ||--o{ album_artists : ""
-  albums ||--o{ album_tracks : ""
-  tracks ||--o{ track_artists : ""
-  tracks ||--o{ album_tracks : ""
-  tracks ||--o{ playlist_tracks : ""
-  playlists ||--o{ playlist_tracks : ""
-  user_accounts {
-    uuid id PK
-    text email UK
-    text password_hash
-    uuid user_id UK FK
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  artist_accounts {
-    uuid id PK
-    text email UK
-    text password_hash
-    uuid artist_id UK FK
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  users {
-    uuid id PK
-    text display_name
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  artists {
-    uuid id PK
-    text name
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  tracks {
-    uuid id PK
-    text title
-    integer duration_ms
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  albums {
-    uuid id PK
-    text title
-    date released_on
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  playlists {
-    uuid id PK
-    uuid owner_user_id FK
-    text name
-    timestamptz created_at
-    timestamptz updated_at
-  }
-```
+ルートは 5 テーブル。関連はジャンクションに切り出し、`tracks` に `album_id` は置かない。ER 図は [README](../README.md#db-モデル図) を参照。
 
 | 集約 | ルートテーブル | 集約内ジャンクション |
 | --- | --- | --- |

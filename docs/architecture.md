@@ -11,27 +11,11 @@ Hono 上の GraphQL Yoga を入口にし、Resolver / Service / Repository の�
 エンドポイント:
 
 - `GET /health/ready` — DB 到達性チェック
-- `GET|POST /graphql` — GraphQL（GraphiQL）
+- `GET|POST /graphql` — GraphQL（GraphiQL は development のみ。production では OFF）
 
 ## 層と依存方向
 
-```mermaid
-flowchart TB
-  Yoga[GraphQL Yoga]
-  Auth[JWT verify]
-  Resolver[Resolver]
-  Service[Service]
-  Policies[auth/policies]
-  Domain[Domain]
-  Repo[Repository]
-  Yoga --> Auth
-  Auth --> Resolver
-  Resolver --> Service
-  Service --> Policies
-  Service --> Domain
-  Service --> Repo
-  Repo --> Domain
-```
+図は [README](../README.md#アーキテクチャ構造図) を参照。
 
 - **Resolver**: 引数の取り出し、`ctx.session` を Service に渡す
 - **Service**: ユースケース + 認可（[auth/policies.ts](../src/auth/policies.ts)）
@@ -50,20 +34,10 @@ src/
 
 ## リクエストの流れ
 
-```mermaid
-sequenceDiagram
-  participant Client
-  participant Yoga
-  participant JWT
-  participant Resolver
-  participant Service
-  Client->>Yoga: POST /graphql + Bearer
-  Yoga->>JWT: verify token
-  JWT->>Resolver: session
-  Resolver->>Service: method(session, ...)
-  Service->>Service: assertUserAccount / assertOwnsPlaylist
-  Service-->>Client: result or FORBIDDEN
-```
+1. Client が `POST /graphql` に Bearer トークン付きで送る
+2. GraphQL Yoga が JWT を検証し、Resolver に `session` を渡す
+3. Resolver が Service を呼び出す
+4. Service が `assertUserAccount` / `assertOwnsPlaylist` 等で認可し、結果または `FORBIDDEN` を返す
 
 ## GraphQL 契約
 

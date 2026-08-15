@@ -18,14 +18,7 @@ docker compose up --build
 | --- | --- |
 | `GET /health/ready` | DB 到達性（`SELECT 1` 成功で 200、失敗で 503） |
 
-## ローカル開発（DB のみ Docker）
-
-```sh
-docker compose up -d db
-cp .env.example .env
-npm run db:migrate
-npm run dev
-```
+ローカル開発（DB のみ Docker）は [README](../README.md) を参照。
 
 ## 環境変数
 

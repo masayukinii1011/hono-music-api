@@ -23,16 +23,7 @@ Hono や永続化には依存しない。認証主体（Account）の属性は [
 
 ## 集約境界
 
-```mermaid
-flowchart LR
-  UserAccount -->|1:1| User
-  ArtistAccount -->|1:1| Artist
-  User -->|owns| Playlist
-  Playlist -->|ordered TrackIds| Track
-  Album -->|ordered TrackIds| Track
-  Artist -->|many-to-many| Track
-  Artist -->|many-to-many| Album
-```
+図は [README](../README.md#ドメイン図) を参照。
 
 | 集約ルート | 集約内 | 外部参照 |
 | --- | --- | --- |
@@ -63,7 +54,7 @@ Track は `albumId` を持たない。どの Album に入るかは Album 集約�
 - Account の email は正規化（trim + lowercase）後に形式チェック
 - Account の password は 8 文字以上（登録時。ハッシュはドメイン外）
 - 名前・タイトルは、前後空白を除いたうえで空であってはならない
-- Track / Album / Playlist の整合は従来どおり（[domain.md](domain.md) 旧版と同じ）
+- Track / Album / Playlist の position は 1 始まりで連番、trackId は重複不可
 
 ## 削除ルール（参照整合）
 
