@@ -50,8 +50,17 @@ type Playlist {
   updatedAt: String!
 }
 
+type AuthPayload {
+  token: String!
+  accountKind: String!
+  user: User
+  artist: Artist
+}
+
 type Query {
   health: String!
+  me: User!
+  meArtist: Artist!
   user(id: ID!): User
   users: [User!]!
   artist(id: ID!): Artist
@@ -65,11 +74,14 @@ type Query {
 }
 
 type Mutation {
-  createUser(displayName: String!): User!
+  registerUserAccount(email: String!, password: String!, displayName: String!): AuthPayload!
+  loginUserAccount(email: String!, password: String!): AuthPayload!
+  registerArtistAccount(email: String!, password: String!, name: String!): AuthPayload!
+  loginArtistAccount(email: String!, password: String!): AuthPayload!
+
   updateUser(id: ID!, displayName: String!): User!
   deleteUser(id: ID!): Boolean!
 
-  createArtist(name: String!): Artist!
   updateArtist(id: ID!, name: String!): Artist!
   deleteArtist(id: ID!): Boolean!
 
@@ -85,7 +97,7 @@ type Mutation {
   moveAlbumTrack(albumId: ID!, trackId: ID!, position: Int!): Album!
   replaceAlbumTracks(albumId: ID!, trackIds: [ID!]!): Album!
 
-  createPlaylist(name: String!, ownerUserId: ID!, trackIds: [ID!]): Playlist!
+  createPlaylist(name: String!, trackIds: [ID!]): Playlist!
   updatePlaylist(id: ID!, name: String!): Playlist!
   deletePlaylist(id: ID!): Boolean!
   addPlaylistTrack(playlistId: ID!, trackId: ID!): Playlist!

@@ -16,6 +16,7 @@ import {
   toGraphQLTrack,
   toGraphQLUser,
 } from '../graphql/mappers.js'
+import type { AuthPayload } from '../services/types.js'
 import { toGraphQLError } from '../services/errors.js'
 
 async function run<T>(fn: () => Promise<T>): Promise<T> {
@@ -26,97 +27,142 @@ async function run<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+function toGraphQLAuthPayload(payload: AuthPayload) {
+  return {
+    token: payload.token,
+    accountKind: payload.accountKind,
+    user: payload.user ? toGraphQLUser(payload.user) : null,
+    artist: payload.artist ? toGraphQLArtist(payload.artist) : null,
+  }
+}
+
 export const resolvers = {
   Query: {
     health: () => 'ok',
 
+    me: (_: unknown, __: unknown, ctx: GraphQLContext) =>
+      run(async () => toGraphQLUser(await ctx.services.users.getMe(ctx.session))),
+
+    meArtist: (_: unknown, __: unknown, ctx: GraphQLContext) =>
+      run(async () => toGraphQLArtist(await ctx.services.artists.getMe(ctx.session))),
+
     user: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        const user = await ctx.services.users.getById(asUserId(args.id))
+        const user = await ctx.services.users.getById(ctx.session, asUserId(args.id))
         return user ? toGraphQLUser(user) : null
       }),
 
     users: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => {
-        const users = await ctx.services.users.list()
+        const users = await ctx.services.users.list(ctx.session)
         return users.map(toGraphQLUser)
       }),
 
     artist: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        const artist = await ctx.services.artists.getById(asArtistId(args.id))
+        const artist = await ctx.services.artists.getById(ctx.session, asArtistId(args.id))
         return artist ? toGraphQLArtist(artist) : null
       }),
 
     artists: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => {
-        const artists = await ctx.services.artists.list()
+        const artists = await ctx.services.artists.list(ctx.session)
         return artists.map(toGraphQLArtist)
       }),
 
     track: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        const track = await ctx.services.tracks.getById(asTrackId(args.id))
+        const track = await ctx.services.tracks.getById(ctx.session, asTrackId(args.id))
         return track ? toGraphQLTrack(track) : null
       }),
 
     tracks: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => {
-        const tracks = await ctx.services.tracks.list()
+        const tracks = await ctx.services.tracks.list(ctx.session)
         return tracks.map(toGraphQLTrack)
       }),
 
     album: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        const album = await ctx.services.albums.getById(asAlbumId(args.id))
+        const album = await ctx.services.albums.getById(ctx.session, asAlbumId(args.id))
         return album ? toGraphQLAlbum(album) : null
       }),
 
     albums: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => {
-        const albums = await ctx.services.albums.list()
+        const albums = await ctx.services.albums.list(ctx.session)
         return albums.map(toGraphQLAlbum)
       }),
 
     playlist: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        const playlist = await ctx.services.playlists.getById(asPlaylistId(args.id))
+        const playlist = await ctx.services.playlists.getById(ctx.session, asPlaylistId(args.id))
         return playlist ? toGraphQLPlaylist(playlist) : null
       }),
 
     playlists: (_: unknown, __: unknown, ctx: GraphQLContext) =>
       run(async () => {
-        const playlists = await ctx.services.playlists.list()
+        const playlists = await ctx.services.playlists.list(ctx.session)
         return playlists.map(toGraphQLPlaylist)
       }),
   },
 
   Mutation: {
-    createUser: (_: unknown, args: { displayName: string }, ctx: GraphQLContext) =>
-      run(async () => toGraphQLUser(await ctx.services.users.create(args))),
+    registerUserAccount: (
+      _: unknown,
+      args: { email: string; password: string; displayName: string },
+      ctx: GraphQLContext,
+    ) =>
+      run(async () =>
+        toGraphQLAuthPayload(await ctx.services.auth.registerUserAccount(args)),
+      ),
+
+    loginUserAccount: (
+      _: unknown,
+      args: { email: string; password: string },
+      ctx: GraphQLContext,
+    ) =>
+      run(async () => toGraphQLAuthPayload(await ctx.services.auth.loginUserAccount(args))),
+
+    registerArtistAccount: (
+      _: unknown,
+      args: { email: string; password: string; name: string },
+      ctx: GraphQLContext,
+    ) =>
+      run(async () =>
+        toGraphQLAuthPayload(await ctx.services.auth.registerArtistAccount(args)),
+      ),
+
+    loginArtistAccount: (
+      _: unknown,
+      args: { email: string; password: string },
+      ctx: GraphQLContext,
+    ) =>
+      run(async () => toGraphQLAuthPayload(await ctx.services.auth.loginArtistAccount(args))),
 
     updateUser: (_: unknown, args: { id: string; displayName: string }, ctx: GraphQLContext) =>
       run(async () =>
-        toGraphQLUser(await ctx.services.users.update(asUserId(args.id), args)),
+        toGraphQLUser(
+          await ctx.services.users.update(ctx.session, asUserId(args.id), args),
+        ),
       ),
 
     deleteUser: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        await ctx.services.users.delete(asUserId(args.id))
+        await ctx.services.users.delete(ctx.session, asUserId(args.id))
         return true
       }),
 
-    createArtist: (_: unknown, args: { name: string }, ctx: GraphQLContext) =>
-      run(async () => toGraphQLArtist(await ctx.services.artists.create(args))),
-
     updateArtist: (_: unknown, args: { id: string; name: string }, ctx: GraphQLContext) =>
       run(async () =>
-        toGraphQLArtist(await ctx.services.artists.update(asArtistId(args.id), args)),
+        toGraphQLArtist(
+          await ctx.services.artists.update(ctx.session, asArtistId(args.id), args),
+        ),
       ),
 
     deleteArtist: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        await ctx.services.artists.delete(asArtistId(args.id))
+        await ctx.services.artists.delete(ctx.session, asArtistId(args.id))
         return true
       }),
 
@@ -127,7 +173,7 @@ export const resolvers = {
     ) =>
       run(async () =>
         toGraphQLTrack(
-          await ctx.services.tracks.create({
+          await ctx.services.tracks.create(ctx.session, {
             title: args.title,
             durationMs: args.durationMs,
             artistIds: args.artistIds.map(asArtistId),
@@ -142,7 +188,7 @@ export const resolvers = {
     ) =>
       run(async () =>
         toGraphQLTrack(
-          await ctx.services.tracks.update(asTrackId(args.id), {
+          await ctx.services.tracks.update(ctx.session, asTrackId(args.id), {
             title: args.title,
             durationMs: args.durationMs,
             artistIds: args.artistIds?.map(asArtistId),
@@ -152,7 +198,7 @@ export const resolvers = {
 
     deleteTrack: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        await ctx.services.tracks.delete(asTrackId(args.id))
+        await ctx.services.tracks.delete(ctx.session, asTrackId(args.id))
         return true
       }),
 
@@ -168,7 +214,7 @@ export const resolvers = {
     ) =>
       run(async () =>
         toGraphQLAlbum(
-          await ctx.services.albums.create({
+          await ctx.services.albums.create(ctx.session, {
             title: args.title,
             releasedOn: args.releasedOn ?? undefined,
             artistIds: args.artistIds.map(asArtistId),
@@ -189,7 +235,7 @@ export const resolvers = {
     ) =>
       run(async () =>
         toGraphQLAlbum(
-          await ctx.services.albums.update(asAlbumId(args.id), {
+          await ctx.services.albums.update(ctx.session, asAlbumId(args.id), {
             title: args.title,
             releasedOn: args.releasedOn === null ? undefined : args.releasedOn,
             artistIds: args.artistIds?.map(asArtistId),
@@ -199,7 +245,7 @@ export const resolvers = {
 
     deleteAlbum: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        await ctx.services.albums.delete(asAlbumId(args.id))
+        await ctx.services.albums.delete(ctx.session, asAlbumId(args.id))
         return true
       }),
 
@@ -210,7 +256,11 @@ export const resolvers = {
     ) =>
       run(async () =>
         toGraphQLAlbum(
-          await ctx.services.albums.addTrack(asAlbumId(args.albumId), asTrackId(args.trackId)),
+          await ctx.services.albums.addTrack(
+            ctx.session,
+            asAlbumId(args.albumId),
+            asTrackId(args.trackId),
+          ),
         ),
       ),
 
@@ -222,6 +272,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLAlbum(
           await ctx.services.albums.removeTrack(
+            ctx.session,
             asAlbumId(args.albumId),
             asTrackId(args.trackId),
           ),
@@ -236,6 +287,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLAlbum(
           await ctx.services.albums.moveTrack(
+            ctx.session,
             asAlbumId(args.albumId),
             asTrackId(args.trackId),
             args.position,
@@ -251,6 +303,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLAlbum(
           await ctx.services.albums.replaceTracks(
+            ctx.session,
             asAlbumId(args.albumId),
             args.trackIds.map(asTrackId),
           ),
@@ -259,14 +312,13 @@ export const resolvers = {
 
     createPlaylist: (
       _: unknown,
-      args: { name: string; ownerUserId: string; trackIds?: string[] | null },
+      args: { name: string; trackIds?: string[] | null },
       ctx: GraphQLContext,
     ) =>
       run(async () =>
         toGraphQLPlaylist(
-          await ctx.services.playlists.create({
+          await ctx.services.playlists.create(ctx.session, {
             name: args.name,
-            ownerUserId: asUserId(args.ownerUserId),
             trackIds: args.trackIds?.map(asTrackId),
           }),
         ),
@@ -275,13 +327,15 @@ export const resolvers = {
     updatePlaylist: (_: unknown, args: { id: string; name: string }, ctx: GraphQLContext) =>
       run(async () =>
         toGraphQLPlaylist(
-          await ctx.services.playlists.update(asPlaylistId(args.id), { name: args.name }),
+          await ctx.services.playlists.update(ctx.session, asPlaylistId(args.id), {
+            name: args.name,
+          }),
         ),
       ),
 
     deletePlaylist: (_: unknown, args: { id: string }, ctx: GraphQLContext) =>
       run(async () => {
-        await ctx.services.playlists.delete(asPlaylistId(args.id))
+        await ctx.services.playlists.delete(ctx.session, asPlaylistId(args.id))
         return true
       }),
 
@@ -293,6 +347,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLPlaylist(
           await ctx.services.playlists.addTrack(
+            ctx.session,
             asPlaylistId(args.playlistId),
             asTrackId(args.trackId),
           ),
@@ -307,6 +362,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLPlaylist(
           await ctx.services.playlists.removeTrack(
+            ctx.session,
             asPlaylistId(args.playlistId),
             asTrackId(args.trackId),
           ),
@@ -321,6 +377,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLPlaylist(
           await ctx.services.playlists.moveTrack(
+            ctx.session,
             asPlaylistId(args.playlistId),
             asTrackId(args.trackId),
             args.position,
@@ -336,6 +393,7 @@ export const resolvers = {
       run(async () =>
         toGraphQLPlaylist(
           await ctx.services.playlists.replaceTracks(
+            ctx.session,
             asPlaylistId(args.playlistId),
             args.trackIds.map(asTrackId),
           ),

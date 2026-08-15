@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { createSchema, createYoga } from 'graphql-yoga'
+import { parseBearerToken, requireJwtSecret, verifySessionToken } from './auth/jwt.js'
 import { resolvers } from './controllers/resolvers.js'
 import { createDb, type Db } from './db/client.js'
 import type { GraphQLContext } from './graphql/context.js'
@@ -24,7 +25,8 @@ function requireDatabaseUrl(env: NodeJS.ProcessEnv): string {
 export function createApp(env: NodeJS.ProcessEnv = process.env): App {
   const db = createDb(requireDatabaseUrl(env))
   const repos = createRepositories()
-  const services = createServices(db, repos)
+  const services = createServices(db, repos, env)
+  const jwtSecret = requireJwtSecret(env)
 
   const yoga = createYoga<GraphQLContext>({
     schema: createSchema({
@@ -32,10 +34,16 @@ export function createApp(env: NodeJS.ProcessEnv = process.env): App {
       resolvers,
     }),
     graphqlEndpoint: '/graphql',
-    context: (): GraphQLContext => ({
-      services,
-      loaders: createLoaders(db, repos),
-    }),
+    context: async ({ request }) => {
+      const token = parseBearerToken(request.headers.get('authorization'))
+      const session = token ? await verifySessionToken(token, jwtSecret) : null
+
+      return {
+        session,
+        services,
+        loaders: createLoaders(db, repos),
+      }
+    },
   })
 
   const hono = new Hono()
