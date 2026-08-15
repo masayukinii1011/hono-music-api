@@ -1,27 +1,32 @@
 # 音楽カタログ + プレイリストのドメイン
 
-Hono や永続化には依存しない。認証（パスワード / JWT）も別関心事とする。
+Hono や永続化には依存しない。認証主体（Account）の属性は [auth.md](auth.md) を参照。
 
 ## 前提
 
 - Track / Album は複数 Artist を持てる。役割（primary / featured）は持たない
 - User をドメインに含める。Playlist は User 所有
 - Artist / Album / Track / Playlist はすべて独立して CRUD できる。Track は Album の子エンティティではない
+- **UserAccount** と **ArtistAccount** は完全別登録。同一人物でもリンクしない
 
 ## ユビキタス言語
 
-- **Artist**: 楽曲・アルバムに関与する演奏者 / グループ
+- **UserAccount**: 聞き手用ログイン主体。`User` と 1:1
+- **ArtistAccount**: アーティスト用ログイン主体。`Artist` と 1:1
+- **User**: Playlist の所有者。公開プロフィール（`displayName`）
+- **Artist**: 楽曲・アルバムに関与する演奏者 / グループ。公開プロフィール（`name`）
 - **Track**: 単一の録音。シングルとして Album なしでも存在できる
-- **Album**: 順序付きの Track 一覧。コンピレーション可（Album の Artist と Track の Artist は一致しなくてよい）
+- **Album**: 順序付きの Track 一覧。コンピレーション可
 - **Playlist**: ある User が所有する、順序付きの Track 一覧
-- **User**: Playlist の所有者。ドメインには `id` と表示名だけ置く
+
+認可ルールの正本は [auth.md](auth.md)。
 
 ## 集約境界
 
-関連の所有は「一覧を持つ側」に寄せ、相互参照の二重書き込みを避ける。
-
 ```mermaid
 flowchart LR
+  UserAccount -->|1:1| User
+  ArtistAccount -->|1:1| Artist
   User -->|owns| Playlist
   Playlist -->|ordered TrackIds| Track
   Album -->|ordered TrackIds| Track
@@ -31,6 +36,8 @@ flowchart LR
 
 | 集約ルート | 集約内 | 外部参照 |
 | --- | --- | --- |
+| UserAccount | email（正規化済み） | User |
+| ArtistAccount | email（正規化済み） | Artist |
 | User | 表示名 | なし |
 | Artist | 名前 | なし |
 | Track | タイトル, 再生時間, artistIds（1 以上） | Artist |
@@ -39,41 +46,34 @@ flowchart LR
 
 Track は `albumId` を持たない。どの Album に入るかは Album 集約の Track 一覧が唯一の情報源。Playlist も同様。
 
-同一録音が複数 Album に載ること（ベスト盤・コンピレーション）を許す。
-
 ## エンティティ（属性）
 
 共通: `id`（UUID）、`createdAt`、`updatedAt`。
 
+- **UserAccount**: `email`, `userId`（password は永続化層のみ）
+- **ArtistAccount**: `email`, `artistId`（password は永続化層のみ）
 - **User**: `displayName`
 - **Artist**: `name`
 - **Track**: `title`, `durationMs`（1 以上）, `artistIds`（重複なし、1 以上）
-- **Album**: `title`, `releasedOn`（暦日 `YYYY-MM-DD`、任意）, `artistIds`（重複なし、1 以上）, `tracks: { trackId, position }[]`
+- **Album**: `title`, `releasedOn`（暦日 `YYYY-MM-DD`、任意）, `artistIds`, `tracks: { trackId, position }[]`
 - **Playlist**: `name`, `ownerUserId`, `tracks: { trackId, position }[]`
-
-`position` は親の中で 1..N の連続整数。Album / Playlist 内の Track は重複禁止。空の一覧は許可する。
 
 ## 不変条件
 
+- Account の email は正規化（trim + lowercase）後に形式チェック
+- Account の password は 8 文字以上（登録時。ハッシュはドメイン外）
 - 名前・タイトルは、前後空白を除いたうえで空であってはならない
-- Track の `durationMs` は 1 以上の有限整数
-- Track / Album の `artistIds` は 1 件以上、重複なし、実在する Artist のみ
-- Album / Playlist の `trackIds` は重複なし、実在する Track のみ
-- Playlist の `ownerUserId` は実在する User
-- 順序の更新はリスト全体の置換、または対象 `trackId` の移動のいずれかで、常に 1..N を再採番する
-
-実在性（参照先が存在するか）は、集約の構造チェックとは別に整合関数で検証する。永続化層が既知 ID 集合を渡す。
+- Track / Album / Playlist の整合は従来どおり（[domain.md](domain.md) 旧版と同じ）
 
 ## 削除ルール（参照整合）
 
-- **Album 削除**: Track は残す。一覧リンクだけ消える
-- **Playlist 削除**: Track / User は残す
-- **Track 削除**: 参照している Album / Playlist がある場合は拒否（先に一覧から外す）
-- **Artist 削除**: 参照している Track / Album がある場合は拒否
-- **User 削除**: 所有 Playlist をカスケード削除
+- **User / UserAccount 削除**: 所有 Playlist を CASCADE
+- **Artist / ArtistAccount 削除**: 参照 Track / Album がある場合は拒否
+- その他は従来どおり
 
 ## v1 でやらないこと
 
+- UserAccount ↔ ArtistAccount のリンク、switch API
+- 未ログイン公開 R（`health` 以外は JWT 必須）
 - Artist 役割、ISRC、ジャンル、音源ファイル、フォロー、いいね
-- 認証・認可の実装（ドメイン上は `ownerUserId` のみ。更新は所有者のみ、は後続）
 - ソフトデリート、ドメインイベント

@@ -8,6 +8,8 @@
 
 ```mermaid
 erDiagram
+  users ||--o| user_accounts : has
+  artists ||--o| artist_accounts : has
   users ||--o{ playlists : owns
   artists ||--o{ album_artists : ""
   artists ||--o{ track_artists : ""
@@ -17,6 +19,22 @@ erDiagram
   tracks ||--o{ album_tracks : ""
   tracks ||--o{ playlist_tracks : ""
   playlists ||--o{ playlist_tracks : ""
+  user_accounts {
+    uuid id PK
+    text email UK
+    text password_hash
+    uuid user_id UK FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  artist_accounts {
+    uuid id PK
+    text email UK
+    text password_hash
+    uuid artist_id UK FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
   users {
     uuid id PK
     text display_name
@@ -54,6 +72,8 @@ erDiagram
 
 | 集約 | ルートテーブル | 集約内ジャンクション |
 | --- | --- | --- |
+| UserAccount | `user_accounts` | なし |
+| ArtistAccount | `artist_accounts` | なし |
 | User | `users` | なし |
 | Artist | `artists` | なし |
 | Track | `tracks` | `track_artists` |
@@ -79,7 +99,13 @@ erDiagram
 | テーブル | 列 | 型 | 制約 |
 | --- | --- | --- | --- |
 | `users` | `display_name` | `text` | `NOT NULL`, `CHECK (btrim(display_name) <> '')` |
+| `user_accounts` | `email` | `text` | `NOT NULL`, `UNIQUE` |
+| `user_accounts` | `password_hash` | `text` | `NOT NULL` |
+| `user_accounts` | `user_id` | `uuid` | `NOT NULL`, `UNIQUE`, FK → `users` |
 | `artists` | `name` | `text` | `NOT NULL`, `CHECK (btrim(name) <> '')` |
+| `artist_accounts` | `email` | `text` | `NOT NULL`, `UNIQUE` |
+| `artist_accounts` | `password_hash` | `text` | `NOT NULL` |
+| `artist_accounts` | `artist_id` | `uuid` | `NOT NULL`, `UNIQUE`, FK → `artists` |
 | `tracks` | `title` | `text` | `NOT NULL`, `CHECK (btrim(title) <> '')` |
 | `tracks` | `duration_ms` | `integer` | `NOT NULL`, `CHECK (duration_ms >= 1)` |
 | `albums` | `title` | `text` | `NOT NULL`, `CHECK (btrim(title) <> '')` |
@@ -96,7 +122,8 @@ erDiagram
 
 | 操作 | DB の動き |
 | --- | --- |
-| User 削除 | `playlists.owner_user_id ON DELETE CASCADE`。`playlist_tracks` は親 Playlist 経由で CASCADE |
+| User / UserAccount 削除 | `user_accounts.user_id ON DELETE CASCADE` → User 削除 → Playlist CASCADE |
+| Artist / ArtistAccount 削除 | `artist_accounts.artist_id ON DELETE CASCADE` → Artist 削除。Track / Album 参照時は RESTRICT |
 | Album 削除 | `album_artists.album_id` / `album_tracks.album_id` は `ON DELETE CASCADE`。Track 行は残る |
 | Playlist 削除 | `playlist_tracks.playlist_id ON DELETE CASCADE`。Track / User は残る |
 | Track 削除 | `album_tracks.track_id` / `playlist_tracks.track_id` は `ON DELETE RESTRICT`。`track_artists.track_id` は `ON DELETE CASCADE`（集約内） |
