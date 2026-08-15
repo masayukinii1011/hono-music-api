@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
+import { sql } from 'drizzle-orm'
 import { createSchema, createYoga } from 'graphql-yoga'
 import { parseBearerToken, requireJwtSecret, verifySessionToken } from './auth/jwt.js'
+import { requireDatabaseUrl } from './config/env.js'
 import { resolvers } from './controllers/resolvers.js'
-import { createDb, type Db } from './db/client.js'
+import { createDb } from './db/client.js'
 import type { GraphQLContext } from './graphql/context.js'
 import { createLoaders } from './graphql/loaders.js'
 import { typeDefs } from './graphql/type-defs.js'
@@ -11,19 +13,11 @@ import { createServices } from './services/index.js'
 
 export type App = {
   hono: Hono
-  db: Db
-}
-
-function requireDatabaseUrl(env: NodeJS.ProcessEnv): string {
-  const url = env.DATABASE_URL
-  if (!url) {
-    throw new Error('DATABASE_URL is required')
-  }
-  return url
+  close: () => Promise<void>
 }
 
 export function createApp(env: NodeJS.ProcessEnv = process.env): App {
-  const db = createDb(requireDatabaseUrl(env))
+  const { db, close } = createDb(requireDatabaseUrl(env))
   const repos = createRepositories()
   const services = createServices(db, repos, env)
   const jwtSecret = requireJwtSecret(env)
@@ -52,7 +46,20 @@ export function createApp(env: NodeJS.ProcessEnv = process.env): App {
     return c.json({ name: 'hono-music-api', status: 'ok' })
   })
 
+  hono.get('/health/live', (c) => {
+    return c.json({ status: 'ok' })
+  })
+
+  hono.get('/health/ready', async (c) => {
+    try {
+      await db.execute(sql`SELECT 1`)
+      return c.json({ status: 'ok' })
+    } catch {
+      return c.json({ status: 'unavailable' }, 503)
+    }
+  })
+
   hono.all('/graphql', (c) => yoga.fetch(c.req.raw))
 
-  return { hono, db }
+  return { hono, close }
 }
