@@ -1,15 +1,12 @@
 import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import { createApp } from './app.js'
 
-const app = new Hono()
-
-app.get('/', (c) => {
-  return c.json({ name: 'hono-music-api', status: 'ok' })
-})
+const { hono } = createApp()
 
 serve({
-  fetch: app.fetch,
+  fetch: hono.fetch,
   port: 3000
 }, (info) => {
   console.log(`Server is running on http://localhost:${info.port}`)
+  console.log(`GraphQL endpoint: http://localhost:${info.port}/graphql`)
 })

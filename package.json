@@ -3,12 +3,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc && mkdir -p dist/graphql && cp src/graphql/schema.graphql dist/graphql/schema.graphql",
     "start": "node dist/index.js"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",
-    "hono": "^4.13.2"
+    "graphql": "^17.0.2",
+    "graphql-yoga": "^5.21.3",
+    "hono": "^4.13.2",
+    "postgres": "^3.4.9"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",
