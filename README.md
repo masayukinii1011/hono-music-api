@@ -32,13 +32,13 @@ Track は Album の子ではなく、Album / Playlist はそれぞれ Track を�
 
 ```mermaid
 flowchart LR
-  UserAccount -->|1:1| User
-  ArtistAccount -->|1:1| Artist
-  User -->|owns| Playlist
-  Playlist -->|ordered TrackIds| Track
-  Album -->|ordered TrackIds| Track
-  Artist -->|many-to-many| Track
-  Artist -->|many-to-many| Album
+  userAccount[UserAccount] -->|1:1| user[User]
+  artistAccount[ArtistAccount] -->|1:1| artist[Artist]
+  user -->|owns| playlist[Playlist]
+  playlist -->|ordered tracks| track[Track]
+  album[Album] -->|ordered tracks| track
+  artist -->|M:N| track
+  artist -->|M:N| album
 ```
 
 ## アーキテクチャ構造図
@@ -47,26 +47,26 @@ Hono 上の GraphQL Yoga を入口に、Resolver / Service / Repository の三�
 
 ```mermaid
 flowchart TB
-  Client[Client]
-  Hono[Hono]
-  Yoga[GraphQL Yoga]
-  Auth[JWT verify]
-  Resolver[Resolver]
-  Service[Service]
-  Policies[auth/policies]
-  Domain[Domain]
-  Repo[Repository]
-  PG[(PostgreSQL)]
-  Client --> Hono
-  Hono --> Yoga
-  Yoga --> Auth
-  Auth --> Resolver
-  Resolver --> Service
-  Service --> Policies
-  Service --> Domain
-  Service --> Repo
-  Repo --> PG
-  Repo --> Domain
+  client[Client]
+  hono[Hono]
+  yoga[GraphQL Yoga]
+  auth[JWT verify]
+  resolver[Resolver]
+  service[Service]
+  policies["auth/policies"]
+  domain[Domain]
+  repo[Repository]
+  pg[(PostgreSQL)]
+  client --> hono
+  hono --> yoga
+  yoga --> auth
+  auth --> resolver
+  resolver --> service
+  service --> policies
+  service --> domain
+  service --> repo
+  repo --> pg
+  repo --> domain
 ```
 
 ## DB モデル図
@@ -78,62 +78,48 @@ erDiagram
   users ||--o| user_accounts : has
   artists ||--o| artist_accounts : has
   users ||--o{ playlists : owns
-  artists ||--o{ album_artists : ""
-  artists ||--o{ track_artists : ""
-  albums ||--o{ album_artists : ""
-  albums ||--o{ album_tracks : ""
-  tracks ||--o{ track_artists : ""
-  tracks ||--o{ album_tracks : ""
-  tracks ||--o{ playlist_tracks : ""
-  playlists ||--o{ playlist_tracks : ""
+  artists ||--o{ album_artists : links
+  artists ||--o{ track_artists : links
+  albums ||--o{ album_artists : links
+  albums ||--o{ album_tracks : links
+  tracks ||--o{ track_artists : links
+  tracks ||--o{ album_tracks : links
+  tracks ||--o{ playlist_tracks : links
+  playlists ||--o{ playlist_tracks : links
+  users {
+    uuid id
+    text display_name
+  }
   user_accounts {
-    uuid id PK
-    text email UK
+    uuid id
+    text email
     text password_hash
-    uuid user_id UK FK
-    timestamptz created_at
-    timestamptz updated_at
+    uuid user_id
   }
   artist_accounts {
-    uuid id PK
-    text email UK
+    uuid id
+    text email
     text password_hash
-    uuid artist_id UK FK
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  users {
-    uuid id PK
-    text display_name
-    timestamptz created_at
-    timestamptz updated_at
+    uuid artist_id
   }
   artists {
-    uuid id PK
+    uuid id
     text name
-    timestamptz created_at
-    timestamptz updated_at
   }
   tracks {
-    uuid id PK
+    uuid id
     text title
-    integer duration_ms
-    timestamptz created_at
-    timestamptz updated_at
+    int duration_ms
   }
   albums {
-    uuid id PK
+    uuid id
     text title
-    date released_on
-    timestamptz created_at
-    timestamptz updated_at
+    string released_on
   }
   playlists {
-    uuid id PK
-    uuid owner_user_id FK
+    uuid id
+    uuid owner_user_id
     text name
-    timestamptz created_at
-    timestamptz updated_at
   }
 ```
 
