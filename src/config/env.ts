@@ -35,11 +35,3 @@ export function parseCorsOrigins(env: NodeJS.ProcessEnv): string[] | null {
 
   return origins
 }
-
-export function parseGraphqlMaxDepth(env: NodeJS.ProcessEnv): number {
-  const depth = Number(env.GRAPHQL_MAX_DEPTH ?? 10)
-  if (!Number.isInteger(depth) || depth <= 0) {
-    throw new Error('GRAPHQL_MAX_DEPTH must be a positive integer')
-  }
-  return depth
-}

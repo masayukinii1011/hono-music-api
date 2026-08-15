@@ -3,18 +3,13 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import { useValidationRule } from '@envelop/core'
 import { sql } from 'drizzle-orm'
-import depthLimit from 'graphql-depth-limit'
 import { NoSchemaIntrospectionCustomRule } from 'graphql'
 import { createSchema, createYoga } from 'graphql-yoga'
 import { parseBearerToken, requireJwtSecret, verifySessionToken } from './auth/jwt.js'
-import {
-  isProduction,
-  parseCorsOrigins,
-  parseGraphqlMaxDepth,
-  requireDatabaseUrl,
-} from './config/env.js'
+import { isProduction, parseCorsOrigins, requireDatabaseUrl } from './config/env.js'
 import { resolvers } from './controllers/resolvers.js'
 import { createDb } from './db/client.js'
+import { createDepthLimitRule } from './graphql/depth-limit.js'
 import type { GraphQLContext } from './graphql/context.js'
 import { createLoaders } from './graphql/loaders.js'
 import { typeDefs } from './graphql/type-defs.js'
@@ -34,8 +29,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env): App {
   const jwtSecret = requireJwtSecret(env)
   const production = isProduction(env)
 
-  const maxDepth = parseGraphqlMaxDepth(env)
-  const validationPlugins = [useValidationRule(depthLimit(maxDepth))]
+  const validationPlugins = [useValidationRule(createDepthLimitRule())]
   if (production) {
     validationPlugins.push(useValidationRule(NoSchemaIntrospectionCustomRule))
   }

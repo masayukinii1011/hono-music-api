@@ -17,14 +17,12 @@
     "drizzle-orm": "^0.45.2",
     "drizzle-kit": "^0.31.10",
     "graphql": "^17.0.2",
-    "graphql-depth-limit": "^1.1.0",
     "graphql-yoga": "^5.21.3",
     "hono": "^4.13.2",
     "jose": "^6.2.8",
     "postgres": "^3.4.9"
   },
   "devDependencies": {
-    "@types/graphql-depth-limit": "^1.1.6",
     "@types/node": "^26.1.1",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
