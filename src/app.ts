@@ -13,7 +13,6 @@ import { createDepthLimitRule } from './graphql/depth-limit.js'
 import type { GraphQLContext } from './graphql/context.js'
 import { createLoaders } from './graphql/loaders.js'
 import { typeDefs } from './graphql/type-defs.js'
-import { assertGraphqlRateLimit } from './middleware/graphql-rate-limit.js'
 import { createRepositories } from './repositories/index.js'
 import { createServices } from './services/index.js'
 
@@ -88,23 +87,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env): App {
     }
   })
 
-  hono.post('/graphql', async (c) => {
-    const body = await c.req.text()
-    const rateLimited = assertGraphqlRateLimit(c, body)
-    if (rateLimited) {
-      return rateLimited
-    }
-
-    const request = new Request(c.req.url, {
-      method: c.req.method,
-      headers: c.req.raw.headers,
-      body,
-    })
-
-    return yoga.fetch(request)
-  })
-
-  hono.get('/graphql', (c) => yoga.fetch(c.req.raw))
+  hono.all('/graphql', (c) => yoga.fetch(c.req.raw))
 
   return { hono, close }
 }
