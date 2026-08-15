@@ -104,4 +104,3 @@ mutation {
 
 - Runbook: [docs/runbook.md](docs/runbook.md)
 - CI: `.github/workflows/ci.yml`（test + build + docker build）
-- Deploy 雛形: `.github/workflows/deploy.yml`（GHCR push）
