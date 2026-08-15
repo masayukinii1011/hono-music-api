@@ -1,5 +1,7 @@
 export const domainErrorCodes = [
   'INVALID_ID',
+  'INVALID_EMAIL',
+  'WEAK_PASSWORD',
   'EMPTY_NAME',
   'EMPTY_TITLE',
   'INVALID_DURATION',

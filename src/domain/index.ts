@@ -75,3 +75,24 @@ export {
   trackIdsOf,
   type TrackListingItem,
 } from './track-listing.js'
+export {
+  asArtistAccountId,
+  asUserAccountId,
+  createArtistAccountId,
+  createUserAccountId,
+  type ArtistAccountId,
+  type UserAccountId,
+} from './account/ids.js'
+export { requireEmail, requirePassword } from './account/validation.js'
+export {
+  artistAccountFrom,
+  createArtistAccount,
+  type ArtistAccount,
+  type ArtistAccountProps,
+} from './account/artist-account.js'
+export {
+  createUserAccount,
+  userAccountFrom,
+  type UserAccount,
+  type UserAccountProps,
+} from './account/user-account.js'
