@@ -4,8 +4,6 @@ Hono + Node.js + GraphQL Yoga の API プロジェクトです。
 
 ## セットアップ
 
-### ローカル開発
-
 ```sh
 npm install
 cp .env.example .env
@@ -14,26 +12,17 @@ npm run db:migrate
 npm run dev
 ```
 
-http://localhost:3000 で起動します。GraphQL は http://localhost:3000/graphql（GraphiQL）。
+http://localhost:3000/graphql（GraphiQL）。`.env` の `JWT_SECRET` を設定してください。
 
-`.env` の `JWT_SECRET` を設定してください。
-
-### Docker Compose（app + db）
-
-```sh
-docker compose up --build
-```
-
-起動時に migrate が走り、`GET /health/ready` で DB 到達性を確認できます。詳細は [docs/runbook.md](docs/runbook.md)。
+Docker Compose（app + db）や本番運用は [docs/runbook.md](docs/runbook.md) を参照。
 
 ## スクリプト
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm run dev` | 開発サーバー（ホットリロード） |
+| `npm run dev` | 開発サーバー（`.env` 付きホットリロード） |
 | `npm run build` | TypeScript をビルド |
-| `npm run start` | ビルド済みサーバーを起動（環境変数は実行環境から注入） |
-| `npm run start:local` | `.env` を読み込んで起動 |
+| `npm run start` | ビルド済みサーバー（環境変数は実行環境から注入） |
 | `npm test` | 認可テスト（PostgreSQL が必要） |
 | `npm run db:generate` | Drizzle スキーマから SQL マイグレーションを生成 |
 | `npm run db:migrate` | マイグレーションを DB に適用 |
@@ -98,9 +87,8 @@ mutation {
 }
 ```
 
-`Query.health` 以外はすべて JWT が必要です（Auth Mutation 4 本を除く）。
+Auth Mutation 4 本以外はすべて JWT が必要です。
 
 ## 運用
 
-- Runbook: [docs/runbook.md](docs/runbook.md)
-- CI: `.github/workflows/ci.yml`（test + build + docker build）
+運用手順・環境変数・ヘルスチェックは [docs/runbook.md](docs/runbook.md) を参照。
