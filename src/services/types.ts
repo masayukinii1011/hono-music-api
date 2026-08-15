@@ -7,6 +7,28 @@ import type {
   UserId,
 } from '../domain/index.js'
 
+export type AuthPayload = {
+  token: string
+  accountKind: 'user' | 'artist'
+  user?: User
+  artist?: Artist
+}
+
+export type AuthService = {
+  registerUserAccount(input: {
+    email: string
+    password: string
+    displayName: string
+  }): Promise<AuthPayload>
+  loginUserAccount(input: { email: string; password: string }): Promise<AuthPayload>
+  registerArtistAccount(input: {
+    email: string
+    password: string
+    name: string
+  }): Promise<AuthPayload>
+  loginArtistAccount(input: { email: string; password: string }): Promise<AuthPayload>
+}
+
 export type UserService = {
   getById(id: UserId): Promise<User | undefined>
   list(): Promise<User[]>
@@ -83,6 +105,7 @@ export type PlaylistService = {
 }
 
 export type Services = {
+  auth: AuthService
   users: UserService
   artists: ArtistService
   tracks: TrackService
