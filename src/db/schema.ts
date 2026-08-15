@@ -29,6 +29,23 @@ export const users = pgTable(
   ],
 )
 
+export const userAccounts = pgTable(
+  'user_accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    unique('user_accounts_email_key').on(table.email),
+    unique('user_accounts_user_id_key').on(table.userId),
+  ],
+)
+
 export const artists = pgTable(
   'artists',
   {
@@ -37,6 +54,23 @@ export const artists = pgTable(
     ...timestamps,
   },
   (table) => [check('artists_name_not_blank', sql`btrim(${table.name}) <> ''`)],
+)
+
+export const artistAccounts = pgTable(
+  'artist_accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    unique('artist_accounts_email_key').on(table.email),
+    unique('artist_accounts_artist_id_key').on(table.artistId),
+  ],
 )
 
 export const tracks = pgTable(
