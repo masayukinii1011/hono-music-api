@@ -1,6 +1,6 @@
 # PostgreSQL スキーマ
 
-[ドメイン](domain.md) の集約と削除ルールを、PostgreSQL のテーブル・FK・CHECK に写す。接続プール、ORM、API 配線は対象外。DDL の正本は [db/schema.sql](../db/schema.sql)。
+[ドメイン](domain.md) の集約と削除ルールを、Drizzle のテーブル定義に写す。正本は [src/db/schema.ts](../src/db/schema.ts)。SQL は手書きせず `npm run db:generate` が [drizzle/](../drizzle/) に出す。生成 SQL は編集しない。
 
 ## テーブルと集約の対応
 

@@ -17,4 +17,5 @@ http://localhost:3000 で起動します。
 | --- | --- |
 | `npm run dev` | 開発サーバー（ホットリロード） |
 | `npm run build` | TypeScript をビルド |
-| `npm start` | ビルド済みサーバーを起動 |
+| `npm run start` | ビルド済みサーバーを起動 |
+| `npm run db:generate` | Drizzle スキーマから SQL マイグレーションを生成 |

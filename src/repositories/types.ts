@@ -6,51 +6,51 @@ import type {
   TrackId,
   UserId,
 } from '../domain/index.js'
-import type { Sql } from './postgres.js'
+import type { DbExecutor } from '../db/client.js'
 
 export type UserRepository = {
-  findById(sql: Sql, id: UserId): Promise<User | undefined>
-  findByIds(sql: Sql, ids: readonly UserId[]): Promise<User[]>
-  list(sql: Sql): Promise<User[]>
-  save(sql: Sql, user: User): Promise<void>
-  delete(sql: Sql, id: UserId): Promise<void>
+  findById(db: DbExecutor, id: UserId): Promise<User | undefined>
+  findByIds(db: DbExecutor, ids: readonly UserId[]): Promise<User[]>
+  list(db: DbExecutor): Promise<User[]>
+  save(db: DbExecutor, user: User): Promise<void>
+  delete(db: DbExecutor, id: UserId): Promise<void>
 }
 
 export type ArtistRepository = {
-  findById(sql: Sql, id: ArtistId): Promise<Artist | undefined>
-  findByIds(sql: Sql, ids: readonly ArtistId[]): Promise<Artist[]>
-  list(sql: Sql): Promise<Artist[]>
-  save(sql: Sql, artist: Artist): Promise<void>
-  delete(sql: Sql, id: ArtistId): Promise<void>
-  countTracks(sql: Sql, id: ArtistId): Promise<number>
-  countAlbums(sql: Sql, id: ArtistId): Promise<number>
+  findById(db: DbExecutor, id: ArtistId): Promise<Artist | undefined>
+  findByIds(db: DbExecutor, ids: readonly ArtistId[]): Promise<Artist[]>
+  list(db: DbExecutor): Promise<Artist[]>
+  save(db: DbExecutor, artist: Artist): Promise<void>
+  delete(db: DbExecutor, id: ArtistId): Promise<void>
+  countTracks(db: DbExecutor, id: ArtistId): Promise<number>
+  countAlbums(db: DbExecutor, id: ArtistId): Promise<number>
 }
 
 export type TrackRepository = {
-  findById(sql: Sql, id: TrackId): Promise<Track | undefined>
-  findByIds(sql: Sql, ids: readonly TrackId[]): Promise<Track[]>
-  list(sql: Sql): Promise<Track[]>
-  save(sql: Sql, track: Track): Promise<void>
-  delete(sql: Sql, id: TrackId): Promise<void>
-  countAlbums(sql: Sql, id: TrackId): Promise<number>
-  countPlaylists(sql: Sql, id: TrackId): Promise<number>
+  findById(db: DbExecutor, id: TrackId): Promise<Track | undefined>
+  findByIds(db: DbExecutor, ids: readonly TrackId[]): Promise<Track[]>
+  list(db: DbExecutor): Promise<Track[]>
+  save(db: DbExecutor, track: Track): Promise<void>
+  delete(db: DbExecutor, id: TrackId): Promise<void>
+  countAlbums(db: DbExecutor, id: TrackId): Promise<number>
+  countPlaylists(db: DbExecutor, id: TrackId): Promise<number>
 }
 
 export type AlbumRepository = {
-  findById(sql: Sql, id: AlbumId): Promise<Album | undefined>
-  findByIds(sql: Sql, ids: readonly AlbumId[]): Promise<Album[]>
-  list(sql: Sql): Promise<Album[]>
-  save(sql: Sql, album: Album): Promise<void>
-  delete(sql: Sql, id: AlbumId): Promise<void>
+  findById(db: DbExecutor, id: AlbumId): Promise<Album | undefined>
+  findByIds(db: DbExecutor, ids: readonly AlbumId[]): Promise<Album[]>
+  list(db: DbExecutor): Promise<Album[]>
+  save(db: DbExecutor, album: Album): Promise<void>
+  delete(db: DbExecutor, id: AlbumId): Promise<void>
 }
 
 export type PlaylistRepository = {
-  findById(sql: Sql, id: PlaylistId): Promise<Playlist | undefined>
-  findByIds(sql: Sql, ids: readonly PlaylistId[]): Promise<Playlist[]>
-  list(sql: Sql): Promise<Playlist[]>
-  listByOwner(sql: Sql, ownerUserId: UserId): Promise<Playlist[]>
-  save(sql: Sql, playlist: Playlist): Promise<void>
-  delete(sql: Sql, id: PlaylistId): Promise<void>
+  findById(db: DbExecutor, id: PlaylistId): Promise<Playlist | undefined>
+  findByIds(db: DbExecutor, ids: readonly PlaylistId[]): Promise<Playlist[]>
+  list(db: DbExecutor): Promise<Playlist[]>
+  listByOwner(db: DbExecutor, ownerUserId: UserId): Promise<Playlist[]>
+  save(db: DbExecutor, playlist: Playlist): Promise<void>
+  delete(db: DbExecutor, id: PlaylistId): Promise<void>
 }
 
 export type Repositories = {
