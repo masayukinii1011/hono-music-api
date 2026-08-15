@@ -1,12 +1,31 @@
-import type { Album, Artist, Playlist, Track, User } from '../domain/index.js'
+import type { Album, Artist, ArtistAccount, Playlist, Track, User, UserAccount } from '../domain/index.js'
 import type {
   AlbumId,
+  ArtistAccountId,
   ArtistId,
   PlaylistId,
   TrackId,
+  UserAccountId,
   UserId,
 } from '../domain/index.js'
 import type { DbExecutor } from '../db/client.js'
+
+export type AccountRecord<TAccount> = {
+  account: TAccount
+  passwordHash: string
+}
+
+export type UserAccountRepository = {
+  findByEmail(db: DbExecutor, email: string): Promise<AccountRecord<UserAccount> | undefined>
+  findByUserId(db: DbExecutor, userId: UserId): Promise<AccountRecord<UserAccount> | undefined>
+  save(db: DbExecutor, account: UserAccount, passwordHash: string): Promise<void>
+}
+
+export type ArtistAccountRepository = {
+  findByEmail(db: DbExecutor, email: string): Promise<AccountRecord<ArtistAccount> | undefined>
+  findByArtistId(db: DbExecutor, artistId: ArtistId): Promise<AccountRecord<ArtistAccount> | undefined>
+  save(db: DbExecutor, account: ArtistAccount, passwordHash: string): Promise<void>
+}
 
 export type UserRepository = {
   findById(db: DbExecutor, id: UserId): Promise<User | undefined>
@@ -54,6 +73,8 @@ export type PlaylistRepository = {
 }
 
 export type Repositories = {
+  userAccounts: UserAccountRepository
+  artistAccounts: ArtistAccountRepository
   users: UserRepository
   artists: ArtistRepository
   tracks: TrackRepository
